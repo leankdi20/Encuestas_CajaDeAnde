@@ -191,6 +191,8 @@ class WebServices {
   
   public static function aplicarMascara($cedula)
   {
+    $cedula = $cedula ?? "";
+
     $cedula = str_replace("-", "", $cedula);
     $cedula = str_replace(" ", "", $cedula);
     

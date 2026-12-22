@@ -6,9 +6,14 @@ include_once "Variables.php";
 
 switch ($_GET['accion']) {
   case "leerSocio":
-		$cedula = $_GET['cedula'];
-		$ret = WebServices::informacionSocioPorCedula($cedula);
-    echo json_encode($ret);
+    $cedula = $_GET['cedula'];
+    $ret = WebServices::informacionSocioPorCedula($cedula);
+
+    echo json_encode([
+        "nombre" => $ret["nombre"] ?? "",
+        "idTipoSocio" => $ret["idTipoSocio"] ?? "",
+        "desTipoSocio" => $ret["desTipoSocio"] ?? ""
+    ]);
     break;
   case "cambiarSucursal":
     cargarUnidadesPorSucursal($conn, $_GET['sucursal']);

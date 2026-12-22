@@ -174,7 +174,71 @@ class Procesos {
 				}
 			}
 			// valido la cedula digitada con lo que nos devuelve SISTECA
-	  
+      // Formularios que NO requieren validación de correo
+      $formularios_sin_validacion = [
+          49,51, // Trabaje con nosotros
+      ];
+
+      if (!in_array((int)$encuesta_id, $formularios_sin_validacion, true)) {
+
+          // Obtener correo dinámicamente
+          $correo_ingresado = "";
+
+          foreach ($enc["detalles"] as $detalle) {
+
+              if ($detalle["tipo_id"] == EDT_CORREO) {
+
+                  $campo = "det_" . $detalle["encuesta_det_id"];
+                  $valor = $obj_post[$campo] ?? "";
+
+                  $correo_ingresado = is_string($valor) ? trim($valor) : "";
+
+                  break;
+              }
+          }
+
+          // Validar correo ingresado
+          if ($correo_ingresado === "") {
+              throw new Exception(
+                  "Debe ingresar un correo electrónico."
+              );
+          }
+
+          // Identificación personalizada del formulario 48
+          if ((int)$encuesta_id === 48) {
+              $cedula = trim($obj_post["det_394"] ?? "");
+          }
+
+          // Validar identificación
+          if (empty($cedula)) {
+              throw new Exception(
+                  "Debe ingresar su número de cédula para validar el correo electrónico."
+              );
+          }
+
+          // Consultar Web Service
+          $correo_registrado = trim(
+              WebServices::correoPorCedula($cedula) ?? ""
+          );
+
+          if ($correo_registrado === "") {
+              throw new Exception(
+                  "No fue posible validar su correo electrónico."
+              );
+          }
+
+          // Comparar correos
+          if (strcasecmp($correo_ingresado, $correo_registrado) !== 0) {
+              throw new Exception(
+                  "En este momento no podemos realizar su gestión, le invitamos a presentarse a la sucursal más cercana para validar sus datos personales"
+              );
+          }
+      }
+
+      // Continúa el procesamiento normal del formulario
+
+
+      //Fin arreglo
 	  
       $correos = "";
       if (isset($enc["correos"])) $correos = trim($enc["correos"]);
