@@ -51,9 +51,10 @@ class QueryEncuesta {
     $correo_req = $encuesta["correo_oblig"] == 1 ? " required " : "";
     $correo_req_tex = $encuesta["correo_oblig"] == 1 ? "" : " (opcional)";
 
-    if ($incluye_correo) {
+    // Con cédula, el correo general se obtiene en el servidor al guardar.
+    if ($incluye_correo && !$incluye_cedula) {
       echo "
-              <div class='col-12 col-md-6 " . ($incluye_cedula ? " d-none " : "") . "'>
+              <div class='col-12 col-md-6'>
                 <div class='form-group'>
                   <label class='field-kicker'>Correo electr&oacute;nico" . $correo_req_tex . "</label>
                   <input type='email' class='form-control' id='correo' name='correo' placeholder='nombre@dominio.com'" . $correo_req . ">

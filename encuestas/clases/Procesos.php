@@ -75,7 +75,8 @@ class Procesos {
       $unidad_id       = filter_var(htmlspecialchars($obj_post["unidad"] ?? ""));
       $agente_id       = filter_var(htmlspecialchars($obj_post["agente"] ?? ""));
       $gestion_id      = filter_var(htmlspecialchars($obj_post["gestion"] ?? ""));
-      $correo          = filter_var(htmlspecialchars(trim($obj_post["correo"] ?? "")));
+      $correo_visible = $enc["incluye_correo"] == 1 && $enc["incluye_cedula"] != 1;
+      $correo = $correo_visible ? htmlspecialchars(trim($obj_post["correo"] ?? "")) : null;
       $telefono        = filter_var(htmlspecialchars(trim($obj_post["telefono"] ?? "")));
       
       $fecha_nac       = filter_var(htmlspecialchars($obj_post["fecha_nac"] ?? ""));
@@ -123,7 +124,6 @@ class Procesos {
       $datos_enc = [];
       if ($nombre != "") $datos_enc["nombre"] = $nombre;
       if ($cedula != "") $datos_enc["cedula"] = $cedula;
-      if ($correo != "") $datos_enc["correo"] = $correo;
       if ($telefono != "") $datos_enc["telefono"] = $telefono;
       
       $incluye_cedula = $enc["incluye_cedula"] == 1;
@@ -141,7 +141,7 @@ class Procesos {
         throw new Exception("El agente es obligatorio");
       if ($enc["incluye_gestion"] == 1 && $enc["gestion_oblig"] && !isset($gestion_id))
         throw new Exception("La gestión es obligatoria");
-      if ($enc["incluye_correo"] == 1 && $enc["correo_oblig"] && !isset($correo))
+      if ($correo_visible && $enc["correo_oblig"] && !isset($correo))
         throw new Exception("El correo es obligatorio");
       if ($enc["incluye_telefono"] == 1 && $enc["telefono_oblig"] && !isset($telefono))
         throw new Exception("El teléfono es obligatorio");
@@ -179,31 +179,31 @@ class Procesos {
           49,51, // Trabaje con nosotros
       ];
 
-      if (!in_array((int)$encuesta_id, $formularios_sin_validacion, true)) {
-
-          // Obtener correo dinámicamente
-          $correo_ingresado = "";
-
+      $validar_correo = !in_array((int)$encuesta_id, $formularios_sin_validacion, true);
+      $correo_ingresado = "";
+      if ($validar_correo) {
           foreach ($enc["detalles"] as $detalle) {
 
               if ($detalle["tipo_id"] == EDT_CORREO) {
-
+                  // Las preguntas dependientes solo se muestran para ciertas opciones.
+                  if (!empty($detalle["dep_encuesta_det_id"]) && !empty($detalle["dep_encuesta_det_opcion_id"])) {
+                      $padre = "det_" . $detalle["dep_encuesta_det_id"];
+                      $opciones = array_map("trim", explode(",", $detalle["dep_encuesta_det_opcion_id"]));
+                      if (!in_array($obj_post[$padre] ?? null, $opciones, true)) continue;
+                  }
                   $campo = "det_" . $detalle["encuesta_det_id"];
                   $valor = $obj_post[$campo] ?? "";
 
                   $correo_ingresado = is_string($valor) ? trim($valor) : "";
-
+                  if ($correo_ingresado === "" && $detalle["opcional"] == 0) {
+                      throw new Exception("Debe ingresar un correo electrónico.");
+                  }
                   break;
               }
           }
+      }
 
-          // Validar correo ingresado
-          if ($correo_ingresado === "") {
-              throw new Exception(
-                  "Debe ingresar un correo electrónico."
-              );
-          }
-
+      if ($correo_ingresado !== "") {
           // Identificación personalizada del formulario 48
           if ((int)$encuesta_id === 48) {
               $cedula = trim($obj_post["det_394"] ?? "");
@@ -235,10 +235,12 @@ class Procesos {
           }
       }
 
-      // Continúa el procesamiento normal del formulario
-
-
-      //Fin arreglo
+      // El correo general oculto es informativo y su ausencia no impide guardar.
+      if ($validar_correo && $incluye_cedula && $enc["incluye_correo"] == 1 && $cedula !== null) {
+          $correo = $correo_registrado ?? trim(WebServices::correoPorCedula($cedula) ?? "");
+          if ($correo === "") $correo = null;
+      }
+      if ($correo !== null) $datos_enc["correo"] = $correo;
 	  
       $correos = "";
       if (isset($enc["correos"])) $correos = trim($enc["correos"]);
